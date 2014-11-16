@@ -8,6 +8,7 @@ def andThen[B : Monoid](m: => Matcher[B])
 ```
 _b_ is 'executed' only if _a_ succeeded.
 We discard the result of _a_ returning only the one from _b_
+
 __Example__
 ```scala
 filter{case Term.If(Lit.Int(a), _, _) => a > 0} andThen 
@@ -21,6 +22,7 @@ def andThenLeft[B : Monoid](m: => Matcher[B])
 ```
 _b_ is 'executed' only if _a_ succeeded.
 We discard the result of _b_ and only keep the result of _a_.
+
 __Example__
 ```scala
 collect{case Lit.Int(a) => a} andThenLeft 
@@ -35,6 +37,7 @@ def aggregate[B : Monoid, C >: A : Monoid](m: => Matcher[B])
 Combine the result of two TreeMappers in a tuple2.
 The order is important, as the the second transformation is applied on the
 result of the first one.
+
 __Example__
 ```scala
 collect{case Lit.Int(a) if a > 1  => true} aggregate
@@ -46,12 +49,16 @@ __Definition__
 ```scala
 def compose[B >: A : Monoid](m: => Matcher[B])
 ```
-Apply _a_ and apply _b_ on the result of the application of _a_. This means:
+Apply _a_ and then apply _b_ on the result of the application of _a_. This means:
 - _b_ is applied on the transformed T from _a_
 - the results of _a_ and _b_ are composed
+
 If _a_ fails then _b_ is applied
+
 If _b_ fails then only the result of a is used
+
 __Example__
+
 ```scala
 update{case Lit.String(a) if isNumber(a) => Lit.Int(toNumber(a)} compose 
 collect{case Lit.Int(a) => a}
@@ -66,6 +73,7 @@ def composeResults[B >: A : Monoid](m: => Matcher[B])
 Same as 'compose' but discard the transformed trees of _a_ and _b_.
 _b_ operates on the origin tree, not the one transformed by _a_.
 __Example__
+
 ```scala
 update{case Lit.String(a) if isNumber(a) => Lit.Int(toNumber(a)} composeResults 
 collect{case Lit.Int(a) => a}
@@ -79,10 +87,10 @@ def orElse[B >: A : Monoid](m: => Matcher[B])
 _a_ orElse _b_.
 
 Apply _b_ only if _a_ failed
+
 __Example__
 ```scala
-def downBreak[A : Monoid](m: Matcher[A]): Matcher[A] = 
-   m | children(downBreak[A](m))
+m | children(downBreak[A](m))
 ```
 __alias__: |
 
@@ -93,6 +101,7 @@ def feed[B : Monoid](m: => A => Matcher[B])
 _a_ feed {resa => _b_}
 
 Combinator _b_ can use the result (_resa_) of _a_.
+
 __Example__
 ```scala
 downBreak(collect{case Lit.Int(a) if a > 1  => a}) feed { res =>
@@ -105,10 +114,126 @@ __Definition__
 def map[B](f: A => B)
 ```
 _a_ map (x => y)
-Transform the result of _a_
+Transform the result of _a_.
+
 __Example__
 ```scala
 filter{case Lit.Int(a) => if a > 10} map(x => 1) // count the number of int literals > 10 (assuming there is a Monoid counter for Int)
 ```
 
 # Orpheans combinators
+__Definition__
+```scala
+def children[A : Monoid](f: Matcher[A])
+```
+children(_a_)
+Apply the combinator _a_ to the children/next level of the current element e.g. the children of a Tree.
+
+__Example__
+```scala
+m | children(downBreak[A](m))
+```
+
+__Definition__
+```scala
+def downBreak[A : Monoid](m: Matcher[A])
+```
+Traverse the tree in a TopDown manner, stop when a transformation/traversal has succeeded.
+
+__Example__
+```scala
+m | children(downBreak[A](m))
+```
+
+__Definition__
+```scala
+def upBreak[A : Monoid](m: Matcher[A])
+```
+Traverse the tree in a BottomUp manner, stop when a transformation/traversal has succeeded.
+
+__Example__
+```scala
+def upBreak[A : Monoid](m: Matcher[A]): Matcher[A] =
+    children(upBreak[A](m)) | m
+```
+
+__Definition__
+```scala
+def down[A : Monoid](m: Matcher[A])
+```
+Same as downBreak, but does not stop when a transformation/traversal has succeeded.
+
+__Example__
+```scala
+def down[A : Monoid](m: Matcher[A]): Matcher[A] =
+    m + children(down[A](m))
+```
+
+__Definition__
+```scala
+def guard[U <: T](f: PartialFunction[U, Boolean])
+```
+Succeed if the partial function f applied on the tree is defined and return true.
+
+__Example__
+```scala
+guard[Term.If]{case x: Term.If => x} map(x => 1)
+```
+__Alias__: filter
+
+__Definition__
+```scala
+def transform[I <: T : ClassTag, O <: T]
+             (f: PartialFunction[I, O])
+             (implicit x: AllowedTransformation[I, O]) 
+```
+Transform a I into a T where both I and O are subtypes of T and where a transformation from I to O is authorized.
+
+__Example__
+```scala
+transform[Defn.Var, Defn.Val]{
+  case Defn.Var(a, (b: Term.Name) :: Nil, c, Some(d)) if (!assign.contains(b)) =>
+    Defn.Val(a, b :: Nil, c, d)}
+```
+__Alias__: update
+
+__Definition__
+```scala
+def collect[A](f: PartialFunction[T, A])
+```
+Filter an element and put it into a List.
+
+__Example__
+```scala
+collect{case Lit.Int(a) if a > 10 => a}
+```
+
+__Definition__
+```scala
+def collectIn[C[_]]{
+  def apply[A](f: PartialFunction[T, A])
+}
+```
+Filter an element and put it into a C[_] where CanBuildFrom[C[A], A, C[A]] exists.
+
+__Example__
+```scala
+collectIn[Set]{case x: Defn.Val => x.pats.head.toString} //get all different val names.
+```
+__Remark__ collectIn2[C[_,_]] also exists (used for Map[K, V])
+
+__Definition__
+```scala
+def flatMap[B](f: T => MatcherResult[B])
+```
+Allow to choose a path.
+
+__Example__
+```scala
+flatMap{_ match {
+    case Term.If(_, thn, _) => down(collect{case Lit.Int(a) => a})(thn)
+    case _ => None
+}
+```
+
+
