@@ -73,10 +73,11 @@ def composeResults[B >: A : Monoid](m: => Matcher[B])
 ```
 Same as 'compose' but discard the transformed trees of _a_ and _b_.
 _b_ operates on the origin tree, not the one transformed by _a_.
-__Example__
 
+__Example__
 ```scala
-update{case Lit.String(a) if isNumber(a) => Lit.Int(toNumber(a)} composeResults 
+update{case Lit.String(a) if isNumber(a) => Lit.Int(toNumber(a)} 
+composeResults 
 collect{case Lit.Int(a) => a}
 ```
 __alias__: +>
