@@ -65,9 +65,11 @@ def transformWithResult[I <: T : ClassTag, O <: T, A : Monoid](f: PartialFunctio
 ```
 
 As with the combinators a transformation can go with a result.
+
 __Example__
 ```scala
-val (t, a) = tree.transformWithResult[Term.Var, Term.Val]{case Defn.Val(a, b, c, d) => Defn.Var(a,b,c,Some(d)) andCollect(b)}
+val (t, a) = tree.transformWithResult[Term.Var, Term.Val]{
+    case Defn.Val(a, b, c, d) => Defn.Var(a,b,c,Some(d)) andCollect(b)}
 val t = tree.transformWithResult[Lit.Int, Lit.Int]{case Lit.Int(a) => Lit.Int(a * 2)}
 ```
 
@@ -75,7 +77,8 @@ __Alias__: transform
 
 __Example__
 ```scala
-val Some(t, a) = tree.transform{case Defn.Val(a, b, c, d) => Defn.Var(a,b,c,Some(d)) 
+val Some(t, a) = tree.transform{
+    case Defn.Val(a, b, c, d) => Defn.Var(a,b,c,Some(d))}
 val t = tree.transform{case Lit.Int(a) => Lit.Int(a * 2)}
 ```
 
