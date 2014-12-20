@@ -195,30 +195,39 @@ def transformWithResult[I <: T : ClassTag, O <: T, A]
                       (implicit x: AllowedTransformation[I, O])
 ```
 Transform a I into a T where both I and O are subtypes of T and where a transformation from I to O is authorized.
-Can also return a result of type A (which can be Unit) at the same time. 
+It can also return a result of type A (which can be Unit) at the same time. 
+
 There exists two ways to make the tupled result generation simplier:
-* ```scala
+ ```scala
   implicit def TWithResult[U <: T](t: U): (U, Unit)
   ```
+to return just a transformation without any result.
 
-  to return just a transformation without any result.
-
-* ```scala
+```scala
   implicit class CTWithResult[U <: T](t: U) {
     def withResult[A](a: A): (U, A)
     def andCollect[A](a: A): (U, List[A])
   }
   ```
-  
-  to return a transformation and a result.
+to return a transformation and a result.
 
 __Example__
 ```scala
 transformWithResult[Defn.Var, Defn.Val]{
   case Defn.Var(a, (b: Term.Name) :: Nil, c, Some(d)) if (!assign.contains(b)) =>
-    Defn.Val(a, b :: Nil, c, d)}
+    Defn.Val(a, b :: Nil, c, d)} : Matcher[Tree, Unit]
 ```
-__Alias__: update
+
+```scala
+transformWithResult[Defn.Var, Defn.Val]{
+  case Lit.Int(a) => Lit.Int(a * 3) andCollect a} : Matcher[Tree, List[Int]]
+```
+__Alias__: transform
+
+Allows to not specify the types:
+```scala
+transform{ case Lit.Int(a) => Lit.Int(a * 3) andCollect a} : Matcher[Tree, List[Int]]
+```
 
 __Definition__
 ```scala
@@ -233,19 +242,25 @@ collect{case Lit.Int(a) if a > 10 => a}
 
 __Definition__
 ```scala
-def collectIn[C[_]]{
+def collect[C[_]]{
   def apply[A](f: PartialFunction[T, A])
 }
 ```
 Filter an element and put it into a C[_] where CanBuildFrom[C[A], A, C[A]] exists.
+If the type parameter is not specified it put it in a List.
 
 __Example__
 ```scala
-collectIn[Set]{case x: Defn.Val => x.pats.head.toString} //get all different val names.
+collect[Set]{case x: Defn.Val => x.pats.head.toString} //get all different val names.
 ```
-__Remark__ collectIn2[C[_,_]] also exists (used for Map[K, V])
 
-__Definition__
+```scala
+collect{case Lit.Int(a) if a > 10 => a} //put every Integer literal > 10 in a List
+```
+
+__Remark__ collectIn2[C[A,B]] also exists (used for Map[K, V])
+
+<!---__Definition__
 ```scala
 def flatMap[B](f: T => MatcherResult[B])
 ```
@@ -258,5 +273,5 @@ flatMap{_ match {
     case _ => None
 }
 ```
-
+-->
 
