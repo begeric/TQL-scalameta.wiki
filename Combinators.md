@@ -190,15 +190,28 @@ __Alias__: filter
 
 __Definition__
 ```scala
-def transform[I <: T : ClassTag, O <: T]
-             (f: PartialFunction[I, O])
-             (implicit x: AllowedTransformation[I, O]) 
+def transformWithResult[I <: T : ClassTag, O <: T, A]
+                      (f: PartialFunction[I, (O, A)])
+                      (implicit x: AllowedTransformation[I, O])
 ```
 Transform a I into a T where both I and O are subtypes of T and where a transformation from I to O is authorized.
+Can also return a result of type A (which can be Unit) at the same time. 
+There exists two ways to make the tupled result generation simplier:
+* ```scala
+  implicit def TWithResult[U <: T](t: U): (U, Unit)
+  ```
+  to return just a transformation without any result.
+* ```scala
+  implicit class CTWithResult[U <: T](t: U) {
+    def withResult[A](a: A): (U, A)
+    def andCollect[A](a: A): (U, List[A])
+  }
+  ```
+  to return a transformation and a result.
 
 __Example__
 ```scala
-transform[Defn.Var, Defn.Val]{
+transformWithResult[Defn.Var, Defn.Val]{
   case Defn.Var(a, (b: Term.Name) :: Nil, c, Some(d)) if (!assign.contains(b)) =>
     Defn.Val(a, b :: Nil, c, d)}
 ```
