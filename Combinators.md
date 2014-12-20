@@ -200,13 +200,16 @@ There exists two ways to make the tupled result generation simplier:
 * ```scala
   implicit def TWithResult[U <: T](t: U): (U, Unit)
   ```
+
   to return just a transformation without any result.
+
 * ```scala
   implicit class CTWithResult[U <: T](t: U) {
     def withResult[A](a: A): (U, A)
     def andCollect[A](a: A): (U, List[A])
   }
   ```
+  
   to return a transformation and a result.
 
 __Example__
