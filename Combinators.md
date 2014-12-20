@@ -251,11 +251,11 @@ If the type parameter is not specified it put it in a List.
 
 __Example__
 ```scala
-collect[Set]{case x: Defn.Val => x.pats.head.toString} //get all different val names.
+collect[Set]{case x: Defn.Val => x.pats.head.toString} //get all val names.
 ```
 
 ```scala
-collect{case Lit.Int(a) if a > 10 => a} //put every Integer literal > 10 in a List
+collect{case Lit.Int(a) if a > 10 => a} //put every Int literal > 10 in a List
 ```
 
 __Remark__ collectIn2[C[A,B]] also exists (used for Map[K, V])
