@@ -49,7 +49,9 @@ val l: EvaluatorAndThen[Term.If] = tree.filter{case Term.If(a, b, c) => true}
 
 Collect all Integer literals inside a Term.If.
 ```scala
-val l: List[Int] = tree.filter{case Term.If(a, b, c) => true}.down.collect{case Lit.Int(a) => a}
+val l: List[Int] = tree.filter{case Term.If(a, b, c) => true}
+                       .down
+                       .collect{case Lit.Int(a) => a}
 ```
 
 __Expands to__: 
@@ -77,7 +79,8 @@ val t: scala.meta.Tree = tree.transform{
 
 __Expands to__: 
 ```scala
-def transformWithResult[I <: T : ClassTag, O <: T, A : Monoid](f: PartialFunction[I, (O, A)]): MatcherResult[(T, A)]
+def transformWithResult[I <: T : ClassTag, O <: T, A : Monoid]
+                       (f: PartialFunction[I, (O, A)]): MatcherResult[(T, A)]
 ```
 
 __Definition__
