@@ -14,6 +14,7 @@ This page presents the different combinators along with some examples.
  * [downBreak](#downBreak)
  * [upBreak](#upBreak)
  * [down](#down)
+ * [up](#up)
 * [Modifier combinators](#modifier)  
  * [filter](#filter)
  * [transform](#transform)
@@ -205,6 +206,14 @@ __Example__
 def down[A : Monoid](m: Matcher[A]): Matcher[A] =
     m + children(down[A](m))
 ```
+
+<a name="up"/>
+__Definition__
+```scala
+def up[A : Monoid](m: Matcher[A]): Matcher[A]
+```
+Same as upBreak, but does not stop when a transformation/traversal has succeeded.
+
 
 <a name="modifier"/>
 # Modifier combinators
