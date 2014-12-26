@@ -39,15 +39,8 @@ val l: List[Int] = tree.collect{case Lit.Int(a) => a}
 
 __Definition__
 ```scala
-def guard[U <: T : ClassTag](f: PartialFunction[U, Boolean]):EvaluatorAndThen[U]
+def filter(f: PartialFunction[T, Boolean]):EvaluatorAndThen[U] //where U <: T
 ```
-
-__Example__
-```scala
-val l: EvaluatorAndThen[Term.If] = tree.guard[Term.If]{case Term.If(a, b, c) => true}
-```
-
-__Alias__: filter 
 
 __Example__
 ```scala
@@ -59,27 +52,32 @@ Collect all Integer literals inside a Term.If.
 val l: List[Int] = tree.filter{case Term.If(a, b, c) => true}.down.collect{case Lit.Int(a) => a}
 ```
 
+__Expands to__: 
+```scala 
+def guard[U <: T : ClassTag](f: PartialFunction[U, Boolean]):EvaluatorAndThen[U]
+```
+
 __Definition__
 ```scala
-def transformWithResult[I <: T : ClassTag, O <: T, A : Monoid](f: PartialFunction[I, (O, A)]): MatcherResult[(T, A)]
+def transform(f: PartialFunction[T, (T, A)]): MatcherResult[(T, A)]
 ```
 
 As with the combinators a transformation can go with a result.
 
 __Example__
 ```scala
-val (t, a) = tree.transformWithResult[Term.Var, Term.Val]{
-    case Defn.Val(a, b, c, d) => Defn.Var(a,b,c,Some(d)) andCollect(b)}
-val t = tree.transformWithResult[Lit.Int, Lit.Int]{case Lit.Int(a) => Lit.Int(a * 2)}
+val (t: scala.meta.Tree, a: List[String]) = tree.transform{
+    case Defn.Val(a, b, c, d) => 
+      Defn.Var(a,b,c,Some(d) andCollect b.toString)
+}
+val t: scala.meta.Tree = tree.transform{
+    case Lit.Int(a) => Lit.Int(a * 2)
+}
 ```
 
-__Alias__: transform
-
-__Example__
+__Expands to__: 
 ```scala
-val Some(t, a) = tree.transform{
-    case Defn.Val(a, b, c, d) => Defn.Var(a,b,c,Some(d))}
-val t = tree.transform{case Lit.Int(a) => Lit.Int(a * 2)}
+def transformWithResult[I <: T : ClassTag, O <: T, A : Monoid](f: PartialFunction[I, (O, A)]): MatcherResult[(T, A)]
 ```
 
 __Definition__
