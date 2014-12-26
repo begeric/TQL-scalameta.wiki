@@ -5,7 +5,7 @@ Those combinators are used to put two combinators together and to decide how to 
 
 __Definition__
 ```scala
-def andThen[B : Monoid](m: => Matcher[B])
+def andThen[B : Monoid](m: => Matcher[B]):Matcher[B]
 ```
 _b_ is 'executed' only if _a_ succeeded.
 We discard the result of _a_ returning only the one from _b_
@@ -19,7 +19,7 @@ __alias__: ~>
 
 __Definition__
 ```scala
-def andThenLeft[B : Monoid](m: => Matcher[B])
+def andThenLeft[B : Monoid](m: => Matcher[B]): Matcher[A]
 ```
 _b_ is 'executed' only if _a_ succeeded.
 We discard the result of _b_ and only keep the result of _a_.
@@ -33,7 +33,7 @@ __alias__: <~
 
 __Definition__
 ```scala
-def aggregate[B : Monoid, C >: A : Monoid](m: => Matcher[B])
+def aggregate[B : Monoid, C >: A : Monoid](m: => Matcher[B]): Matcher[(C,B)]
 ```
 Combine the result of two TreeMappers in a tuple2.
 The order is important, as the the second transformation is applied on the
@@ -48,7 +48,7 @@ __alias__: ~
 
 __Definition__
 ```scala
-def compose[B >: A : Monoid](m: => Matcher[B])
+def compose[B >: A : Monoid](m: => Matcher[B]): Matcher[B]
 ```
 Apply _a_ and then apply _b_ on the result of the application of _a_. This means:
 - _b_ is applied on the transformed T from _a_
@@ -69,7 +69,7 @@ __alias__: +
 
 __Definition__
 ```scala
-def composeResults[B >: A : Monoid](m: => Matcher[B])
+def composeResults[B >: A : Monoid](m: => Matcher[B]): Matcher[B]
 ```
 Same as 'compose' but discard the transformed trees of _a_ and _b_.
 _b_ operates on the origin tree, not the one transformed by _a_.
@@ -84,7 +84,7 @@ __alias__: +>
 
 __Definition__
 ```scala
-def orElse[B >: A : Monoid](m: => Matcher[B])
+def orElse[B >: A : Monoid](m: => Matcher[B]): Matcher[B]
 ```
 _a_ orElse _b_.
 
@@ -98,7 +98,7 @@ __alias__: |
 
 __Definition__
 ```scala
-def feed[B : Monoid](m: => A => Matcher[B])
+def feed[B : Monoid](m: => A => Matcher[B]): Matcher[B]
 ```
 _a_ feed {resa => _b_}
 
@@ -113,7 +113,7 @@ downBreak(collect{case Lit.Int(a) if a > 1  => a}) feed { res =>
 
 __Definition__
 ```scala
-def map[B](f: A => B)
+def map[B](f: A => B): Matcher[B]
 ```
 _a_ map (x => y)
 Transform the result of _a_.
@@ -128,7 +128,7 @@ Those combinators are used to determine the traversal policy of the data structu
 
 __Definition__
 ```scala
-def children[A : Monoid](f: Matcher[A])
+def children[A : Monoid](f: Matcher[A]): Matcher[A]
 ```
 children(_a_)
 Apply the combinator _a_ to the children/next level of the current element e.g. the children of a Tree.
@@ -140,7 +140,7 @@ m | children(downBreak[A](m))
 
 __Definition__
 ```scala
-def downBreak[A : Monoid](m: Matcher[A])
+def downBreak[A : Monoid](m: Matcher[A]): Matcher[A]
 ```
 Traverse the tree in a TopDown manner, stop when a transformation/traversal has succeeded.
 
@@ -151,7 +151,7 @@ m | children(downBreak[A](m))
 
 __Definition__
 ```scala
-def upBreak[A : Monoid](m: Matcher[A])
+def upBreak[A : Monoid](m: Matcher[A]): Matcher[A]
 ```
 Traverse the tree in a BottomUp manner, stop when a transformation/traversal has succeeded.
 
@@ -163,7 +163,7 @@ def upBreak[A : Monoid](m: Matcher[A]): Matcher[A] =
 
 __Definition__
 ```scala
-def down[A : Monoid](m: Matcher[A])
+def down[A : Monoid](m: Matcher[A]): Matcher[A]
 ```
 Same as downBreak, but does not stop when a transformation/traversal has succeeded.
 
@@ -178,7 +178,7 @@ Those combinators are used to determine how and when to collect a result or to t
 
 __Definition__
 ```scala
-def guard[U <: T](f: PartialFunction[U, Boolean])
+def guard[U <: T](f: PartialFunction[U, Boolean]): Matcher[U]
 ```
 Succeed if the partial function f applied on the tree is defined and return true.
 
@@ -192,7 +192,7 @@ __Definition__
 ```scala
 def transformWithResult[I <: T : ClassTag, O <: T, A]
                       (f: PartialFunction[I, (O, A)])
-                      (implicit x: AllowedTransformation[I, O])
+                      (implicit x: AllowedTransformation[I, O]): Matcher[A]
 ```
 Transform a I into a T where both I and O are subtypes of T and where a transformation from I to O is authorized.
 It can also return a result of type A (which can be Unit) at the same time. 
@@ -216,34 +216,25 @@ __Example__
 transformWithResult[Defn.Var, Defn.Val]{
   case Defn.Var(a, (b: Term.Name) :: Nil, c, Some(d)) if (!assign.contains(b)) =>
     Defn.Val(a, b :: Nil, c, d)} : Matcher[Tree, Unit]
+}
 ```
 
 ```scala
 transformWithResult[Defn.Var, Defn.Val]{
   case Lit.Int(a) => Lit.Int(a * 3) andCollect a} : Matcher[Tree, List[Int]]
+}
 ```
 __Alias__: transform
 
 Allows to not specify the types:
 ```scala
-transform{ case Lit.Int(a) => Lit.Int(a * 3) andCollect a} : Matcher[Tree, List[Int]]
-```
-
-__Definition__
-```scala
-def collect[A](f: PartialFunction[T, A])
-```
-Filter an element and put it into a List.
-
-__Example__
-```scala
-collect{case Lit.Int(a) if a > 10 => a}
+transform{ case Lit.Int(a) => Lit.Int(a * 3) andCollect a} : Matcher[List[Int]]
 ```
 
 __Definition__
 ```scala
 def collect[C[_]]{
-  def apply[A](f: PartialFunction[T, A])
+  def apply[A](f: PartialFunction[T, A]): Matcher[C[A]] //or Matcher[List[A]] if C[_] is not specified
 }
 ```
 Filter an element and put it into a C[_] where CanBuildFrom[C[A], A, C[A]] exists.
