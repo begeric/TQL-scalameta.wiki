@@ -2,6 +2,7 @@ This page presents the different combinators along with some examples.
 
 # Glue combinators
 Those combinators are used to put two combinators together and to decide how to transfer or aggregate their results and how to compose the transformation they have done on the data structure.
+They are defined as method inside a Matcher[A].
 
 __Definition__
 ```scala
@@ -65,7 +66,6 @@ update{case Lit.String(a) if isNumber(a) => Lit.Int(toNumber(a)} compose
 collect{case Lit.Int(a) => a}
 ```
 __alias__: +
-
 
 __Definition__
 ```scala
@@ -178,24 +178,24 @@ Those combinators are used to determine how and when to collect a result or to t
 
 __Definition__
 ```scala
-def guard[U <: T](f: PartialFunction[U, Boolean]): Matcher[U]
+def filter(f: PartialFunction[T, Boolean]): Matcher[U] //where U <: T
 ```
 Succeed if the partial function f applied on the tree is defined and return true.
 
 __Example__
 ```scala
-guard[Term.If]{case x: Term.If => x} map(x => 1)
+filter{case x: Term.If => x} map(x => 1)
 ```
-__Alias__: filter
+__Expands to:__
+```scala
+def guard[U <: T : ClassTag](f: PartialFunction[U, Boolean]) = Matcher[U]
+```
 
 __Definition__
 ```scala
-def transformWithResult[I <: T : ClassTag, O <: T, A]
-                      (f: PartialFunction[I, (O, A)])
-                      (implicit x: AllowedTransformation[I, O]): Matcher[A]
+def transform[A](f: PartialFunction[T, (T, A)]): Matcher[A]
 ```
-Transform a I into a T where both I and O are subtypes of T and where a transformation from I to O is authorized.
-It can also return a result of type A (which can be Unit) at the same time. 
+Transform a T into a T and a return result of type A (which can be Unit) at the same time. 
 
 There exists two ways to make the tupled result generation simplier:
  ```scala
@@ -213,23 +213,24 @@ to return a transformation and a result.
 
 __Example__
 ```scala
-transformWithResult[Defn.Var, Defn.Val]{
+transform{
   case Defn.Var(a, (b: Term.Name) :: Nil, c, Some(d)) if (!assign.contains(b)) =>
-    Defn.Val(a, b :: Nil, c, d)} : Matcher[Tree, Unit]
+    Defn.Val(a, b :: Nil, c, d)} : Matcher[A]
 }
 ```
 
 ```scala
-transformWithResult[Defn.Var, Defn.Val]{
+transform{
   case Lit.Int(a) => Lit.Int(a * 3) andCollect a} : Matcher[Tree, List[Int]]
 }
 ```
-__Alias__: transform
-
-Allows to not specify the types:
+__Expands to__: 
 ```scala
-transform{ case Lit.Int(a) => Lit.Int(a * 3) andCollect a} : Matcher[List[Int]]
+transformWithResult[I <: T : ClassTag, O <: T, A]
+                   (f: PartialFunction[I, (O, A)])
+                   (implicit x: AllowedTransformation[I, O])
 ```
+Transform a I into a T where both I and O are subtypes of T and where a transformation from I to O is authorized.
 
 __Definition__
 ```scala
