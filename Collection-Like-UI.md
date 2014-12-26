@@ -1,3 +1,15 @@
+##### Table of Contents  
+* [Presentation](#presentation)  
+* [down](#down)
+* [downBreak](#downBreak)
+* [up](#up)
+* [upBreak](#upBreak)
+* [collect](#collect)
+* [filter](#filter)
+* [transform](#transform)
+* [visit](#visit)
+
+<a name="presentation"/>
 TQL provides a way to query data structures in a way similar to Scala collections via expansion methods.
 This page assume complete knowledge of the [TQL combinator library](https://github.com/begeric/TQL-scalameta/wiki/Combinators).
 
@@ -5,6 +17,10 @@ The libray is implemented through two different evaluation stategies:
 * Methods which return an Evaluator, which mean that they only define a traversal strategy and so can be queried afterward. 
 * Methods which return a result.
 
+<a name="down"/>
+<a name="downBreak"/>
+<a name="up"/>
+<a name="upBreak"/>
 Those function allow to chose the traversal strategy, if none is specified _down_ is used by default.
 
 __Definition__
@@ -25,10 +41,11 @@ val l:List[A] = tree.upBreak.collect{case Lit.Int(a) => a}
 ```
 
 
+<a name="collect"/>
 __Definition__
 ```scala
 def collect[C[_]] = new {
-      def apply[A](f: PartialFunction[T, A]): C[A]
+      def apply[A](f: PartialFunction[T, A]): C[A] //or List[A] if C[_] is infered to Nothing
 }
 ```
 __Example__
@@ -37,6 +54,7 @@ val l: Set[String] = tree.collect[Set]{case Lit.String(a) => a}
 val l: List[Int] = tree.collect{case Lit.Int(a) => a}
 ```
 
+<a name="filter"/>
 __Definition__
 ```scala
 def filter(f: PartialFunction[T, Boolean]):EvaluatorAndThen[U] //where U <: T
@@ -59,6 +77,7 @@ __Expands to__:
 def guard[U <: T : ClassTag](f: PartialFunction[U, Boolean]):EvaluatorAndThen[U]
 ```
 
+<a name="transform"/>
 __Definition__
 ```scala
 def transform(f: PartialFunction[T, (T, A)]): MatcherResult[(T, A)]
@@ -83,6 +102,7 @@ def transformWithResult[I <: T : ClassTag, O <: T, A : Monoid]
                        (f: PartialFunction[I, (O, A)]): MatcherResult[(T, A)]
 ```
 
+<a name="visit"/>
 __Definition__
 ```scala
 def visit[A : Monoid](f: PartialFunction[T, A]): A
