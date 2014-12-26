@@ -16,7 +16,7 @@ This page presents the different combinators along with some examples.
  * [down](#down)
  * [up](#up)
 * [Modifier combinators](#modifier)  
- * [filter](#filter)
+ * [focus](#focus)
  * [transform](#transform)
  * [collect](#collect)
 
@@ -35,7 +35,7 @@ We discard the result of _a_ returning only the one from _b_
 
 __Example__
 ```scala
-filter{case Term.If(Lit.Int(a), _, _) => a > 0} andThen 
+focus{case Term.If(Lit.Int(a), _, _) => a > 0} andThen 
 down(collect{case Lit.Int(a) => a})
 ```
 __alias__: ~>
@@ -149,7 +149,7 @@ Transform the result of _a_.
 
 __Example__
 ```scala
-filter{case Lit.Int(a) => if a > 10} map(x => 1) // count the number of int literals > 10 (assuming there is a Monoid counter for Int)
+focus{case Lit.Int(a) => if a > 10} map(x => 1) // count the number of int literals > 10 (assuming there is a Monoid counter for Int)
 ```
 
 <a name="traversal"/>
@@ -219,16 +219,16 @@ Same as upBreak, but does not stop when a transformation/traversal has succeeded
 # Modifier combinators
 Those combinators are used to determine how and when to collect a result or to transform the data structure.
 
-<a name="filter"/>
+<a name="focus"/>
 __Definition__
 ```scala
-def filter(f: PartialFunction[T, Boolean]): Matcher[U] //where U <: T
+def focus(f: PartialFunction[T, Boolean]): Matcher[U] //where U <: T
 ```
 Succeed if the partial function f applied on the tree is defined and return true.
 
 __Example__
 ```scala
-filter{case x: Term.If => x} map(x => 1)
+focus{case x: Term.If => x} map(x => 1)
 ```
 __Expands to:__
 ```scala
