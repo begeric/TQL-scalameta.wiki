@@ -1,14 +1,30 @@
 This page presents the different combinators along with some examples.
 ##### Table of Contents  
 * [Glue combinators](#glue)  
+ * [andThen](#andThen)
+ * [andThenLeft](#andThenLeft)
+ * [aggregate](#aggregate)
+ * [compose](#compose)
+ * [composeResults](#composeResults)
+ * [orElse](#orElse)
+ * [feed](#feed)
+ * [map](#map)
 * [Traversal combinators](#traversal) 
-* [Modifier combinators](#modfier)  
+ * [children](#children)
+ * [downBreak](#downBreak)
+ * [upBreak](#upBreak)
+ * [down](#down)
+* [Modifier combinators](#modifier)  
+ * [filter](#filter)
+ * [transform](#transform)
+ * [collect](#collect)
 
 <a name="glue"/>
 # Glue combinators
 Those combinators are used to put two combinators together and to decide how to transfer or aggregate their results and how to compose the transformation they have done on the data structure.
 They are defined as method inside a Matcher[A].
 
+<a name="andThen"/>
 __Definition__
 ```scala
 def andThen[B : Monoid](m: => Matcher[B]):Matcher[B]
@@ -23,6 +39,7 @@ down(collect{case Lit.Int(a) => a})
 ```
 __alias__: ~>
 
+<a name="andThenLeft"/>
 __Definition__
 ```scala
 def andThenLeft[B : Monoid](m: => Matcher[B]): Matcher[A]
@@ -37,6 +54,7 @@ update{case Lit.Int(a) => Lit.Int(a * 2)}
 ```
 __alias__: <~
 
+<a name="aggregate"/>
 __Definition__
 ```scala
 def aggregate[B : Monoid, C >: A : Monoid](m: => Matcher[B]): Matcher[(C,B)]
@@ -52,6 +70,7 @@ collect{case Lit.Int(a) if a <= 1 => false}
 ```
 __alias__: ~
 
+<a name="compose"/>
 __Definition__
 ```scala
 def compose[B >: A : Monoid](m: => Matcher[B]): Matcher[B]
@@ -72,6 +91,7 @@ collect{case Lit.Int(a) => a}
 ```
 __alias__: +
 
+<a name="composeResults"/>
 __Definition__
 ```scala
 def composeResults[B >: A : Monoid](m: => Matcher[B]): Matcher[B]
@@ -87,6 +107,7 @@ collect{case Lit.Int(a) => a}
 ```
 __alias__: +>
 
+<a name="orElse"/>
 __Definition__
 ```scala
 def orElse[B >: A : Monoid](m: => Matcher[B]): Matcher[B]
@@ -101,6 +122,7 @@ m | children(downBreak[A](m))
 ```
 __alias__: |
 
+<a name="feed"/>
 __Definition__
 ```scala
 def feed[B : Monoid](m: => A => Matcher[B]): Matcher[B]
@@ -116,6 +138,7 @@ downBreak(collect{case Lit.Int(a) if a > 1  => a}) feed { res =>
 }
 ```
 
+<a name="map"/>
 __Definition__
 ```scala
 def map[B](f: A => B): Matcher[B]
@@ -132,6 +155,7 @@ filter{case Lit.Int(a) => if a > 10} map(x => 1) // count the number of int lite
 # Traversal combinators
 Those combinators are used to determine the traversal policy of the data structure.
 
+<a name="children"/>
 __Definition__
 ```scala
 def children[A : Monoid](f: Matcher[A]): Matcher[A]
@@ -144,6 +168,7 @@ __Example__
 m | children(downBreak[A](m))
 ```
 
+<a name="downBreak"/>
 __Definition__
 ```scala
 def downBreak[A : Monoid](m: Matcher[A]): Matcher[A]
@@ -155,6 +180,7 @@ __Example__
 m | children(downBreak[A](m))
 ```
 
+<a name="upBreak"/>
 __Definition__
 ```scala
 def upBreak[A : Monoid](m: Matcher[A]): Matcher[A]
@@ -167,6 +193,7 @@ def upBreak[A : Monoid](m: Matcher[A]): Matcher[A] =
     children(upBreak[A](m)) | m
 ```
 
+<a name="down"/>
 __Definition__
 ```scala
 def down[A : Monoid](m: Matcher[A]): Matcher[A]
@@ -183,6 +210,7 @@ def down[A : Monoid](m: Matcher[A]): Matcher[A] =
 # Modifier combinators
 Those combinators are used to determine how and when to collect a result or to transform the data structure.
 
+<a name="filter"/>
 __Definition__
 ```scala
 def filter(f: PartialFunction[T, Boolean]): Matcher[U] //where U <: T
@@ -198,6 +226,7 @@ __Expands to:__
 def guard[U <: T : ClassTag](f: PartialFunction[U, Boolean]) = Matcher[U]
 ```
 
+<a name="transform"/>
 __Definition__
 ```scala
 def transform[A](f: PartialFunction[T, (T, A)]): Matcher[A]
@@ -239,6 +268,7 @@ transformWithResult[I <: T : ClassTag, O <: T, A]
 ```
 Transform a I into a T where both I and O are subtypes of T and where a transformation from I to O is authorized.
 
+<a name="collect"/>
 __Definition__
 ```scala
 def collect[C[_]]{
