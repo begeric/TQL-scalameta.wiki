@@ -1,5 +1,10 @@
 This page presents the different combinators along with some examples.
+##### Table of Contents  
+* [Glue combinators](#glue)  
+* [Traversal combinators](#traversal) 
+* [Modifier combinators](#modfier)  
 
+<a name="glue"/>
 # Glue combinators
 Those combinators are used to put two combinators together and to decide how to transfer or aggregate their results and how to compose the transformation they have done on the data structure.
 They are defined as method inside a Matcher[A].
@@ -123,6 +128,7 @@ __Example__
 filter{case Lit.Int(a) => if a > 10} map(x => 1) // count the number of int literals > 10 (assuming there is a Monoid counter for Int)
 ```
 
+<a name="traversal"/>
 # Traversal combinators
 Those combinators are used to determine the traversal policy of the data structure.
 
@@ -173,6 +179,7 @@ def down[A : Monoid](m: Matcher[A]): Matcher[A] =
     m + children(down[A](m))
 ```
 
+<a name="modifier"/>
 # Modifier combinators
 Those combinators are used to determine how and when to collect a result or to transform the data structure.
 
