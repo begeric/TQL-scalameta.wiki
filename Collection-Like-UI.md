@@ -5,7 +5,7 @@
 * [up](#up)
 * [upBreak](#upBreak)
 * [collect](#collect)
-* [filter](#filter)
+* [focus](#focus)
 * [transform](#transform)
 * [visit](#visit)
 
@@ -54,20 +54,20 @@ val l: Set[String] = tree.collect[Set]{case Lit.String(a) => a}
 val l: List[Int] = tree.collect{case Lit.Int(a) => a}
 ```
 
-<a name="filter"/>
+<a name="focus"/>
 __Definition__
 ```scala
-def filter(f: PartialFunction[T, Boolean]):EvaluatorAndThen[U] //where U <: T
+def focus(f: PartialFunction[T, Boolean]):EvaluatorAndThen[U] //where U <: T
 ```
 
 __Example__
 ```scala
-val l: EvaluatorAndThen[Term.If] = tree.filter{case Term.If(a, b, c) => true}
+val l: EvaluatorAndThen[Term.If] = tree.focus{case Term.If(a, b, c) => true}
 ```
 
 Collect all Integer literals inside a Term.If.
 ```scala
-val l: List[Int] = tree.filter{case Term.If(a, b, c) => true}
+val l: List[Int] = tree.focus{case Term.If(a, b, c) => true}
                        .down
                        .collect{case Lit.Int(a) => a}
 ```
