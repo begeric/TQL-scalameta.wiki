@@ -4,10 +4,10 @@ Here are presented the main componants of _TQL_ and _TQL-scalameta_.
 T is the type of the data structure on which we will call the combinators.
 To make use of the combinators, a data structure must implement the _traverse_ method which should allow to move (traverse) and reconstruct the data structure.
 ```scala
-  def traverse[A : Monoid](t: T, f: Matcher[A]): MatcherResult[A]
+  def traverse[A : Monoid](t: T, f: Matcher[A]): MatchResult[A]
 ```
-The building blocks of the library are defined in this trait. The different combinators are called _Matcher_ (borrowed from [LLVM ASTMatchers](http://clang.llvm.org/docs/LibASTMatchersReference.html)). A _Matcher_ is basically a function from T to MatcherResult[A], where A is the type of the result.
-The result of the application of an element of type T on a _Matcher_ is a _MatcherResult[A]_ which is, currently, an _Option[(T, A)]_.
+The building blocks of the library are defined in this trait. The different combinators are called _Matcher_ (borrowed from [LLVM ASTMatchers](http://clang.llvm.org/docs/LibASTMatchersReference.html)). A _Matcher_ is basically a function from T to MatchResult[A], where A is the type of the result.
+The result of the application of an element of type T on a _Matcher_ is a _MatchResult[A]_ which is, currently, an _Option[(T, A)]_.
 Each combinator return a transformed T and a result A. This allows to construct easily a traverser which combine results and re-construct the data structure at the same place. This also allows to transform the data structure and to collect information on it at the same time. 
 
 # trait [Monoid](https://github.com/begeric/TQL-scalameta/blob/master/tql/src/main/scala/tql/Monoid.scala)[A]
@@ -44,7 +44,7 @@ case If(cond, thenp, elsep) => for {
     (c1, c2) <- f(elsep)
   } yield (if ((a1 eq cond) && (b1 eq thenp) && (c1 eq elsep)) x else Term.If(a1, b1, c1), a2 + b2 + c2)
 ```
-Note that the traversal is optimized in case the tree is not transformed, the old tree (remember a _MatcherResult[A]_ return a tuple of the re-constructed data structure and the result collected on it) is simply returned.
+Note that the traversal is optimized in case the tree is not transformed, the old tree (remember a _MatchResult[A]_ return a tuple of the re-constructed data structure and the result collected on it) is simply returned.
 
 Only certain type of transformation are allowed (knowledge of scala.meta Trees required).
 
