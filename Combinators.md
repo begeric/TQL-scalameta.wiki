@@ -3,9 +3,9 @@ This page presents the different combinators along with some examples.
 * [Glue combinators](#glue)  
  * [andThen](#andThen)
  * [andThenLeft](#andThenLeft)
- * [aggregate](#aggregate)
- * [compose](#compose)
- * [composeResults](#composeResults)
+ * [tupled](#tupled)
+ * [aggregate](#aggregate
+ * [aggregateResults](#aggregateResults)
  * [orElse](#orElse)
  * [feed](#feed)
  * [map](#map)
@@ -55,10 +55,10 @@ update{case Lit.Int(a) => Lit.Int(a * 2)}
 ```
 __alias__: <~
 
-<a name="aggregate"/>
+<a name="tupled"/>
 __Definition__
 ```scala
-def aggregate[B : Monoid, C >: A : Monoid](m: => Matcher[B]): Matcher[(C,B)]
+def tupled[B : Monoid, C >: A : Monoid](m: => Matcher[B]): Matcher[(C,B)]
 ```
 Combine the result of two TreeMappers in a tuple2.
 The order is important, as the the second transformation is applied on the
@@ -66,15 +66,15 @@ result of the first one.
 
 __Example__
 ```scala
-collect{case Lit.Int(a) if a > 1  => true} aggregate
+collect{case Lit.Int(a) if a > 1  => true} tupled
 collect{case Lit.Int(a) if a <= 1 => false}
 ```
 __alias__: ~
 
-<a name="compose"/>
+<a name="aggregate"/>
 __Definition__
 ```scala
-def compose[B >: A : Monoid](m: => Matcher[B]): Matcher[B]
+def aggregate[B >: A : Monoid](m: => Matcher[B]): Matcher[B]
 ```
 Apply _a_ and then apply _b_ on the result of the application of _a_. This means:
 - _b_ is applied on the transformed T from _a_
@@ -87,23 +87,23 @@ If _b_ fails then only the result of a is used
 __Example__
 
 ```scala
-update{case Lit.String(a) if isNumber(a) => Lit.Int(toNumber(a)} compose 
+update{case Lit.String(a) if isNumber(a) => Lit.Int(toNumber(a)} aggregate 
 collect{case Lit.Int(a) => a}
 ```
 __alias__: +
 
-<a name="composeResults"/>
+<a name="aggregateResults"/>
 __Definition__
 ```scala
-def composeResults[B >: A : Monoid](m: => Matcher[B]): Matcher[B]
+def aggregateResults[B >: A : Monoid](m: => Matcher[B]): Matcher[B]
 ```
-Same as 'compose' but discard the transformed trees of _a_ and _b_.
+Same as 'aggregate' but discard the transformed trees of _a_ and _b_.
 _b_ operates on the origin tree, not the one transformed by _a_.
 
 __Example__
 ```scala
 update{case Lit.String(a) if isNumber(a) => Lit.Int(toNumber(a)} 
-composeResults 
+aggregateResults 
 collect{case Lit.Int(a) => a}
 ```
 __alias__: +>
@@ -312,4 +312,3 @@ flatMap{_ match {
 }
 ```
 -->
-
