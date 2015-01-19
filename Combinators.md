@@ -4,17 +4,17 @@ This page presents the different combinators along with some examples.
  * [andThen](#andThen)
  * [andThenLeft](#andThenLeft)
  * [tupled](#tupled)
- * [aggregate](#aggregate
+ * [aggregate](#aggregate)
  * [aggregateResults](#aggregateResults)
  * [orElse](#orElse)
  * [feed](#feed)
  * [map](#map)
 * [Traversal combinators](#traversal) 
  * [children](#children)
- * [downBreak](#downBreak)
- * [upBreak](#upBreak)
- * [down](#down)
- * [up](#up)
+ * [topDownBreak](#topDownBreak)
+ * [bottomUpBreak](#bottomUpBreak)
+ * [topDown](#topDown)
+ * [bottomUp](#bottomUp)
 * [Modifier combinators](#modifier)  
  * [focus](#focus)
  * [transform](#transform)
@@ -166,53 +166,53 @@ Apply the combinator _a_ to the children/next level of the current element e.g. 
 
 __Example__
 ```scala
-m | children(downBreak[A](m))
+m | children(topDownBreak[A](m))
 ```
 
-<a name="downBreak"/>
+<a name="topDownBreak"/>
 __Definition__
 ```scala
-def downBreak[A : Monoid](m: Matcher[A]): Matcher[A]
+def topDownBreak[A : Monoid](m: Matcher[A]): Matcher[A]
 ```
 Traverse the tree in a TopDown manner, stop when a transformation/traversal has succeeded.
 
 __Example__
 ```scala
-m | children(downBreak[A](m))
+m | children(topDownBreak[A](m))
 ```
 
-<a name="upBreak"/>
+<a name="bottomUpBreak"/>
 __Definition__
 ```scala
-def upBreak[A : Monoid](m: Matcher[A]): Matcher[A]
+def bottomUpBreak[A : Monoid](m: Matcher[A]): Matcher[A]
 ```
 Traverse the tree in a BottomUp manner, stop when a transformation/traversal has succeeded.
 
 __Example__
 ```scala
-def upBreak[A : Monoid](m: Matcher[A]): Matcher[A] =
-    children(upBreak[A](m)) | m
+def bottomUpBreak[A : Monoid](m: Matcher[A]): Matcher[A] =
+    children(bottomUpBreak[A](m)) | m
 ```
 
-<a name="down"/>
+<a name="topDown"/>
 __Definition__
 ```scala
-def down[A : Monoid](m: Matcher[A]): Matcher[A]
+def topDown[A : Monoid](m: Matcher[A]): Matcher[A]
 ```
 Same as downBreak, but does not stop when a transformation/traversal has succeeded.
 
 __Example__
 ```scala
-def down[A : Monoid](m: Matcher[A]): Matcher[A] =
-    m + children(down[A](m))
+def topDown[A : Monoid](m: Matcher[A]): Matcher[A] =
+    m + children(topDown[A](m))
 ```
 
-<a name="up"/>
+<a name="bottomUp"/>
 __Definition__
 ```scala
-def up[A : Monoid](m: Matcher[A]): Matcher[A]
+def bottomUp[A : Monoid](m: Matcher[A]): Matcher[A]
 ```
-Same as upBreak, but does not stop when a transformation/traversal has succeeded.
+Same as bottomUpBreak, but does not stop when a transformation/traversal has succeeded.
 
 
 <a name="modifier"/>
