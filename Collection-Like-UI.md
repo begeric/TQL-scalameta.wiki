@@ -1,9 +1,9 @@
 ##### Table of Contents  
 * [Presentation](#presentation)  
-* [down](#down)
-* [downBreak](#downBreak)
-* [up](#up)
-* [upBreak](#upBreak)
+* [topDown](#topDown)
+* [topDownBreak](#topDownBreak)
+* [bottomUp](#bottomUp)
+* [bottomUpBreak](#bottomUpBreak)
 * [collect](#collect)
 * [focus](#focus)
 * [transform](#transform)
@@ -17,27 +17,27 @@ The libray is implemented through two different evaluation stategies:
 * Methods which return an Evaluator, which mean that they only define a traversal strategy and so can be queried afterward. 
 * Methods which return a result.
 
-<a name="down"/>
-<a name="downBreak"/>
-<a name="up"/>
-<a name="upBreak"/>
-Those function allow to chose the traversal strategy, if none is specified _down_ is used by default.
+<a name="topDown"/>
+<a name="topDownBreak"/>
+<a name="bottomUp"/>
+<a name="bottomUpBreak"/>
+Those function allow to chose the traversal strategy, if none is specified _topDown_ is used by default.
 
 __Definition__
 ```scala
-def down: EvaluatorMeta
-def downBreak: EvaluatorMeta
-def up: EvaluatorMeta
-def upBreak: EvaluatorMeta
+def topDown: EvaluatorMeta
+def topDownBreak: EvaluatorMeta
+def bottomUp: EvaluatorMeta
+def bottomUpBreak: EvaluatorMeta
 ```
 
 __Example__
 ```scala
-val l:List[A] = tree.down.collect{case Lit.Int(a) => a}
+val l:List[A] = tree.topDown.collect{case Lit.Int(a) => a}
 val l:List[A] = tree.collect{case Lit.Int(a) => a} //equiv to the above
-val l:List[A] = tree.downBreak.collect{case Lit.Int(a) => a}
-val l:List[A] = tree.up.collect{case Lit.Int(a) => a}
-val l:List[A] = tree.upBreak.collect{case Lit.Int(a) => a}
+val l:List[A] = tree.topDownBreak.collect{case Lit.Int(a) => a}
+val l:List[A] = tree.bottomUp.collect{case Lit.Int(a) => a}
+val l:List[A] = tree.bottomUpBreak.collect{case Lit.Int(a) => a}
 ```
 
 
@@ -68,7 +68,7 @@ val l: EvaluatorAndThen[Term.If] = tree.focus{case Term.If(a, b, c) => true}
 Collect all Integer literals inside a Term.If.
 ```scala
 val l: List[Int] = tree.focus{case Term.If(a, b, c) => true}
-                       .down
+                       .topDown
                        .collect{case Lit.Int(a) => a}
 ```
 
