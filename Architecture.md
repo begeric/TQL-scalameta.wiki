@@ -20,10 +20,10 @@ Some basic _Monoid_ instances are available in the _Monoid_ companion object:
 
 # trait [Combinators](https://github.com/begeric/TQL-scalameta/blob/master/tql/src/main/scala/tql/Combinators.scala)[T]
 Here are defined most of combinators. We have to distinguish between simple combinators such as _filter_ or _update_ from _meta combinators_. _Meta combinators_ are combinators which take other combinators as arguments. For example, combinators which define a traversal policy are meta-combinators, because they traverse the data structure and try to apply another combinator on each of the traversed elements. Several traversal strategies are defined:
-- _down_: Top down traversal
-- _downBreak_: Top down traversal but stop as soon as it matches an element
-- _up_: Bottom up traversal
-- _upBreak_: Bottom up traversal but stop as soon as it matches an element
+- _topDown_: Top down traversal
+- _topDownBreak_: Top down traversal but stop as soon as it matches an element
+- _bottomUp_: Bottom up traversal
+- _bottomUpBreak_: Bottom up traversal but stop as soon as it matches an element
 
 A more detailed description can be found [on the dedicated page](https://github.com/begeric/TQL-scalameta/wiki/Combinators)
 # trait [AllowedTransformation](https://github.com/begeric/TQL-scalameta/blob/master/tql/src/main/scala/tql/AllowedTransformation.scala)[I, O]
