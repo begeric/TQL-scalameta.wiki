@@ -17,6 +17,23 @@ The libray is implemented through two different evaluation stategies:
 * Methods which return an Evaluator, which mean that they only define a traversal strategy and so can be queried afterward. 
 * Methods which return a result.
 
+__note__: All examples refer to the following code spinnet:
+
+```scala
+val a = 5
+val c = 3
+c = 5
+if (3 == 17) {
+    val c = {
+      val d = "hey"
+      22
+    }
+}
+else 
+    "2"
+5
+```
+
 <a name="topDown"/>
 <a name="topDownBreak"/>
 <a name="bottomUp"/>
@@ -33,13 +50,17 @@ def bottomUpBreak: EvaluatorMeta
 
 __Example__
 ```scala
-val l:List[A] = tree.topDown.collect{case Lit.Int(a) => a}
-val l:List[A] = tree.collect{case Lit.Int(a) => a} //equiv to the above
-val l:List[A] = tree.topDownBreak.collect{case Lit.Int(a) => a}
-val l:List[A] = tree.bottomUp.collect{case Lit.Int(a) => a}
-val l:List[A] = tree.bottomUpBreak.collect{case Lit.Int(a) => a}
+val r1 = tree.collect{case Defn.Val(_, List(name: Term.Name), _, _) => name}
+r1:List[Int] = List(a, c, c, d)
+val r2 = tree.topDown.collect{case Defn.Val(_, List(name: Term.Name), _, _) => name} //equiv to the above
+r2:List[Int] = List(a, c, c, d)
+val r3 = tree.topDownBreak.collect{case Defn.Val(_, List(name: Term.Name), _, _) => name}
+r3:List[Int] = List(a, c, c)
+val r4 = tree.bottomUp.collect{case Defn.Val(_, List(name: Term.Name), _, _) => name}
+r4:List[Int] = List(a, c, d, c)
+val r5 = tree.bottomUpBreak.collect{case Defn.Val(_, List(name: Term.Name), _, _) => name}
+r5:List[Int] = List(a, c, d)
 ```
-
 
 <a name="collect"/>
 __Definition__
@@ -50,8 +71,10 @@ def collect[C[_]] = new {
 ```
 __Example__
 ```scala
-val l: Set[String] = tree.collect[Set]{case Lit.String(a) => a}
-val l: List[Int] = tree.collect{case Lit.Int(a) => a}
+val r1 = tree.collect[Set]{case Lit.Int(a) => a}
+r1: Set[Int] = Set(5, 3, 17, 22) 
+val r2 = tree.collect{case Lit.Int(a) => a}
+r2: List[Int] = List(5, 3, 5, 3, 17, 22, 5)
 ```
 
 <a name="focus"/>
@@ -67,9 +90,10 @@ val l: EvaluatorAndThen[Term.If] = tree.focus{case Term.If(a, b, c) => true}
 
 Collect all Integer literals inside a Term.If.
 ```scala
-val l: List[Int] = tree.focus{case Term.If(a, b, c) => true}
-                       .topDown
-                       .collect{case Lit.Int(a) => a}
+val l = tree.focus{case Term.If(a, b, c) => true}
+            .topDown
+            .collect{case Lit.Int(a) => a}
+l: List[Int] = List(3, 17, 22)
 ```
 
 __Expands to__: 
@@ -87,12 +111,40 @@ As with the combinators a transformation can go with a result.
 
 __Example__
 ```scala
-val (t: scala.meta.Tree, a: List[String]) = tree.transform{
+val (t, a) = tree.transform{
     case Defn.Val(a, b, c, d) => 
-      Defn.Var(a,b,c,Some(d) andCollect b.toString)
+      Defn.Var(a,b,c,Some(d)) andCollect b.toString)
 }
-val t: scala.meta.Tree = tree.transform{
+t: scala.meta.Tree = {
+  var a = 5
+  var c = 3
+  c = 5
+  if (3 == 17) {
+    var c = {
+      var d = "hey"
+      22
+   }
+ } else "2"
+  5
+}
+a: List[String] = List(a, c, c, d)
+```
+
+```scala
+val t = tree.transform{
     case Lit.Int(a) => Lit.Int(a * 2)
+}
+t: scala.meta.Tree = {
+  val a = 10
+  val c = 6
+  c = 10
+  if (6 == 34) {
+    val c = {
+      val d = "hey"
+      44
+    }
+  } else "2"
+  10
 }
 ```
 
@@ -110,5 +162,6 @@ def visit[A : Monoid](f: PartialFunction[T, A]): A
 
 __Example__
 ```scala
-val l:List[A] = tree.visit{case Lit.Int(a) => List(a)}
+val l = tree.visit{case Lit.Int(a) => List(a)}
+l: List[Int] = 
 ```
