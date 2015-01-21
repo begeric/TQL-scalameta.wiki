@@ -7,7 +7,6 @@
 * [collect](#collect)
 * [focus](#focus)
 * [transform](#transform)
-* [visit](#visit)
 
 <a name="presentation"/>
 TQL provides a way to query data structures in a way similar to Scala collections via expansion methods.
