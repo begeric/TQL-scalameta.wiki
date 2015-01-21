@@ -17,7 +17,7 @@ The libray is implemented through two different evaluation stategies:
 * Methods which return an Evaluator, which mean that they only define a traversal strategy and so can be queried afterward. 
 * Methods which return a result.
 
-__note__: All examples refer to the following code spinnet:
+__note__: All examples refer to the following code spinnet which we name _tree_:
 
 ```scala
 val a = 5
@@ -50,15 +50,25 @@ def bottomUpBreak: EvaluatorMeta
 
 __Example__
 ```scala
-val r1 = tree.collect{case Defn.Val(_, List(name: Term.Name), _, _) => name}
+val r1 = tree.collect{
+  case Defn.Val(_, List(name: Term.Name), _, _) => name
+}
 r1:List[Int] = List(a, c, c, d)
-val r2 = tree.topDown.collect{case Defn.Val(_, List(name: Term.Name), _, _) => name} //equiv to the above
+val r2 = tree.topDown.collect{
+  case Defn.Val(_, List(name: Term.Name), _, _) => name
+} //equiv to the above
 r2:List[Int] = List(a, c, c, d)
-val r3 = tree.topDownBreak.collect{case Defn.Val(_, List(name: Term.Name), _, _) => name}
+val r3 = tree.topDownBreak.collect{
+  case Defn.Val(_, List(name: Term.Name), _, _) => name
+}
 r3:List[Int] = List(a, c, c)
-val r4 = tree.bottomUp.collect{case Defn.Val(_, List(name: Term.Name), _, _) => name}
+val r4 = tree.bottomUp.collect{
+  case Defn.Val(_, List(name: Term.Name), _, _) => name
+}
 r4:List[Int] = List(a, c, d, c)
-val r5 = tree.bottomUpBreak.collect{case Defn.Val(_, List(name: Term.Name), _, _) => name}
+val r5 = tree.bottomUpBreak.collect{
+  case Defn.Val(_, List(name: Term.Name), _, _) => name
+}
 r5:List[Int] = List(a, c, d)
 ```
 
@@ -152,16 +162,4 @@ __Expands to__:
 ```scala
 def transformWithResult[I <: T : ClassTag, O <: T, A : Monoid]
                        (f: PartialFunction[I, (O, A)]): MatcherResult[(T, A)]
-```
-
-<a name="visit"/>
-__Definition__
-```scala
-def visit[A : Monoid](f: PartialFunction[T, A]): A
-```
-
-__Example__
-```scala
-val l = tree.visit{case Lit.Int(a) => List(a)}
-l: List[Int] = 
 ```
