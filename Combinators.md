@@ -1,5 +1,15 @@
 This page presents the different combinators along with some examples.
 ##### Table of Contents  
+* [Base combinators](#base)  
+ * [focus](#focus)
+ * [transform](#transform)
+ * [collect](#collect)
+* [Traversal combinators](#traversal) 
+ * [children](#children)
+ * [topDownBreak](#topDownBreak)
+ * [bottomUpBreak](#bottomUpBreak)
+ * [topDown](#topDown)
+ * [bottomUp](#bottomUp)
 * [Glue combinators](#glue)  
  * [andThen](#andThen)
  * [andThenLeft](#andThenLeft)
@@ -9,16 +19,153 @@ This page presents the different combinators along with some examples.
  * [orElse](#orElse)
  * [feed](#feed)
  * [map](#map)
-* [Traversal combinators](#traversal) 
- * [children](#children)
- * [topDownBreak](#topDownBreak)
- * [bottomUpBreak](#bottomUpBreak)
- * [topDown](#topDown)
- * [bottomUp](#bottomUp)
-* [Modifier combinators](#modifier)  
- * [focus](#focus)
- * [transform](#transform)
- * [collect](#collect)
+
+
+<a name="base"/>
+# Modifier combinators
+Those combinators are used to determine how and when to collect a result or to transform the data structure.
+
+<a name="focus"/>
+__Definition__
+```scala
+def focus(f: PartialFunction[T, Boolean]): Matcher[U] //where U <: T
+```
+Succeed if the partial function f applied on the tree is defined and return true.
+
+__Example__
+```scala
+focus{case x: Term.If => x} map(x => 1)
+```
+__Expands to:__
+```scala
+def guard[U <: T : ClassTag](f: PartialFunction[U, Boolean]) = Matcher[U]
+```
+
+<a name="transform"/>
+__Definition__
+```scala
+def transform[A](f: PartialFunction[T, (T, A)]): Matcher[A]
+```
+Transform a T into a T and a return result of type A (which can be Unit) at the same time. 
+
+There exists two ways to make the tupled result generation simplier:
+ ```scala
+  implicit def TWithResult[U <: T](t: U): (U, Unit)
+  ```
+to return just a transformation without any result.
+
+```scala
+  implicit class CTWithResult[U <: T](t: U) {
+    def withResult[A](a: A): (U, A)
+    def andCollect[A](a: A): (U, List[A])
+  }
+  ```
+to return a transformation and a result.
+
+__Example__
+```scala
+transform{
+  case Defn.Var(a, (b: Term.Name) :: Nil, c, Some(d)) if (!assign.contains(b)) =>
+    Defn.Val(a, b :: Nil, c, d)} : Matcher[A]
+}
+```
+
+```scala
+transform{
+  case Lit.Int(a) => Lit.Int(a * 3) andCollect a} : Matcher[Tree, List[Int]]
+}
+```
+__Expands to__: 
+```scala
+transformWithResult[I <: T : ClassTag, O <: T, A]
+                   (f: PartialFunction[I, (O, A)])
+                   (implicit x: AllowedTransformation[I, O])
+```
+Transform a I into a T where both I and O are subtypes of T and where a transformation from I to O is authorized.
+
+<a name="collect"/>
+__Definition__
+```scala
+def collect[C[_]]{
+  def apply[A](f: PartialFunction[T, A]): Matcher[C[A]] //or Matcher[List[A]] if C[_] is not specified
+}
+```
+Filter an element and put it into a C[_] where CanBuildFrom[C[A], A, C[A]] exists.
+If the type parameter is not specified it put it in a List.
+
+__Example__
+```scala
+collect[Set]{case x: Defn.Val => x.pats.head.toString} //get all val names.
+```
+
+```scala
+collect{case Lit.Int(a) if a > 10 => a} //put every Int literal > 10 in a List
+```
+
+__Remark__ collectIn2[C[A,B]] also exists (used for Map[K, V])
+
+<a name="traversal"/>
+# Traversal combinators
+Those combinators are used to determine the traversal policy of the data structure.
+
+<a name="children"/>
+__Definition__
+```scala
+def children[A : Monoid](f: Matcher[A]): Matcher[A]
+```
+children(_a_)
+Apply the combinator _a_ to the children/next level of the current element e.g. the children of a Tree.
+
+__Example__
+```scala
+m | children(topDownBreak[A](m))
+```
+
+<a name="topDownBreak"/>
+__Definition__
+```scala
+def topDownBreak[A : Monoid](m: Matcher[A]): Matcher[A]
+```
+Traverse the tree in a TopDown manner, stop when a transformation/traversal has succeeded.
+
+__Example__
+```scala
+m | children(topDownBreak[A](m))
+```
+
+<a name="bottomUpBreak"/>
+__Definition__
+```scala
+def bottomUpBreak[A : Monoid](m: Matcher[A]): Matcher[A]
+```
+Traverse the tree in a BottomUp manner, stop when a transformation/traversal has succeeded.
+
+__Example__
+```scala
+def bottomUpBreak[A : Monoid](m: Matcher[A]): Matcher[A] =
+    children(bottomUpBreak[A](m)) | m
+```
+
+<a name="topDown"/>
+__Definition__
+```scala
+def topDown[A : Monoid](m: Matcher[A]): Matcher[A]
+```
+Same as downBreak, but does not stop when a transformation/traversal has succeeded.
+
+__Example__
+```scala
+def topDown[A : Monoid](m: Matcher[A]): Matcher[A] =
+    m + children(topDown[A](m))
+```
+
+<a name="bottomUp"/>
+__Definition__
+```scala
+def bottomUp[A : Monoid](m: Matcher[A]): Matcher[A]
+```
+Same as bottomUpBreak, but does not stop when a transformation/traversal has succeeded.
+
 
 <a name="glue"/>
 # Glue combinators
@@ -151,152 +298,6 @@ __Example__
 ```scala
 focus{case Lit.Int(a) => if a > 10} map(x => 1) // count the number of int literals > 10 (assuming there is a Monoid counter for Int)
 ```
-
-<a name="traversal"/>
-# Traversal combinators
-Those combinators are used to determine the traversal policy of the data structure.
-
-<a name="children"/>
-__Definition__
-```scala
-def children[A : Monoid](f: Matcher[A]): Matcher[A]
-```
-children(_a_)
-Apply the combinator _a_ to the children/next level of the current element e.g. the children of a Tree.
-
-__Example__
-```scala
-m | children(topDownBreak[A](m))
-```
-
-<a name="topDownBreak"/>
-__Definition__
-```scala
-def topDownBreak[A : Monoid](m: Matcher[A]): Matcher[A]
-```
-Traverse the tree in a TopDown manner, stop when a transformation/traversal has succeeded.
-
-__Example__
-```scala
-m | children(topDownBreak[A](m))
-```
-
-<a name="bottomUpBreak"/>
-__Definition__
-```scala
-def bottomUpBreak[A : Monoid](m: Matcher[A]): Matcher[A]
-```
-Traverse the tree in a BottomUp manner, stop when a transformation/traversal has succeeded.
-
-__Example__
-```scala
-def bottomUpBreak[A : Monoid](m: Matcher[A]): Matcher[A] =
-    children(bottomUpBreak[A](m)) | m
-```
-
-<a name="topDown"/>
-__Definition__
-```scala
-def topDown[A : Monoid](m: Matcher[A]): Matcher[A]
-```
-Same as downBreak, but does not stop when a transformation/traversal has succeeded.
-
-__Example__
-```scala
-def topDown[A : Monoid](m: Matcher[A]): Matcher[A] =
-    m + children(topDown[A](m))
-```
-
-<a name="bottomUp"/>
-__Definition__
-```scala
-def bottomUp[A : Monoid](m: Matcher[A]): Matcher[A]
-```
-Same as bottomUpBreak, but does not stop when a transformation/traversal has succeeded.
-
-
-<a name="modifier"/>
-# Modifier combinators
-Those combinators are used to determine how and when to collect a result or to transform the data structure.
-
-<a name="focus"/>
-__Definition__
-```scala
-def focus(f: PartialFunction[T, Boolean]): Matcher[U] //where U <: T
-```
-Succeed if the partial function f applied on the tree is defined and return true.
-
-__Example__
-```scala
-focus{case x: Term.If => x} map(x => 1)
-```
-__Expands to:__
-```scala
-def guard[U <: T : ClassTag](f: PartialFunction[U, Boolean]) = Matcher[U]
-```
-
-<a name="transform"/>
-__Definition__
-```scala
-def transform[A](f: PartialFunction[T, (T, A)]): Matcher[A]
-```
-Transform a T into a T and a return result of type A (which can be Unit) at the same time. 
-
-There exists two ways to make the tupled result generation simplier:
- ```scala
-  implicit def TWithResult[U <: T](t: U): (U, Unit)
-  ```
-to return just a transformation without any result.
-
-```scala
-  implicit class CTWithResult[U <: T](t: U) {
-    def withResult[A](a: A): (U, A)
-    def andCollect[A](a: A): (U, List[A])
-  }
-  ```
-to return a transformation and a result.
-
-__Example__
-```scala
-transform{
-  case Defn.Var(a, (b: Term.Name) :: Nil, c, Some(d)) if (!assign.contains(b)) =>
-    Defn.Val(a, b :: Nil, c, d)} : Matcher[A]
-}
-```
-
-```scala
-transform{
-  case Lit.Int(a) => Lit.Int(a * 3) andCollect a} : Matcher[Tree, List[Int]]
-}
-```
-__Expands to__: 
-```scala
-transformWithResult[I <: T : ClassTag, O <: T, A]
-                   (f: PartialFunction[I, (O, A)])
-                   (implicit x: AllowedTransformation[I, O])
-```
-Transform a I into a T where both I and O are subtypes of T and where a transformation from I to O is authorized.
-
-<a name="collect"/>
-__Definition__
-```scala
-def collect[C[_]]{
-  def apply[A](f: PartialFunction[T, A]): Matcher[C[A]] //or Matcher[List[A]] if C[_] is not specified
-}
-```
-Filter an element and put it into a C[_] where CanBuildFrom[C[A], A, C[A]] exists.
-If the type parameter is not specified it put it in a List.
-
-__Example__
-```scala
-collect[Set]{case x: Defn.Val => x.pats.head.toString} //get all val names.
-```
-
-```scala
-collect{case Lit.Int(a) if a > 10 => a} //put every Int literal > 10 in a List
-```
-
-__Remark__ collectIn2[C[A,B]] also exists (used for Map[K, V])
 
 <!---__Definition__
 ```scala
