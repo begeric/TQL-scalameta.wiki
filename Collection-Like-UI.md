@@ -52,23 +52,27 @@ __Example__
 val r1 = tree.collect{
   case Defn.Val(_, List(name: Term.Name), _, _) => name
 }
-r1:List[Int] = List(a, c, c, d)
+r1:List[Term.Name] = List(a, c, c, d)
+
 val r2 = tree.topDown.collect{
   case Defn.Val(_, List(name: Term.Name), _, _) => name
 } //equiv to the above
-r2:List[Int] = List(a, c, c, d)
+r2:List[Term.Name] = List(a, c, c, d)
+
 val r3 = tree.topDownBreak.collect{
   case Defn.Val(_, List(name: Term.Name), _, _) => name
 }
-r3:List[Int] = List(a, c, c)
+r3:List[Term.Name] = List(a, c, c)
+
 val r4 = tree.bottomUp.collect{
   case Defn.Val(_, List(name: Term.Name), _, _) => name
 }
-r4:List[Int] = List(a, c, d, c)
+r4:List[Term.Name] = List(a, c, d, c)
+
 val r5 = tree.bottomUpBreak.collect{
   case Defn.Val(_, List(name: Term.Name), _, _) => name
 }
-r5:List[Int] = List(a, c, d)
+r5:List[Term.Name] = List(a, c, d)
 ```
 
 <a name="collect"/>
