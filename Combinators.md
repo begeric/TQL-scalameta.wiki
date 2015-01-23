@@ -1,9 +1,9 @@
 This page presents the different combinators along with some examples.
 ##### Table of Contents  
 * [Base combinators](#base)  
- * [focus](#focus)
- * [transform](#transform)
  * [collect](#collect)
+ * [transform](#transform)
+ * [focus](#focus)
 * [Traversal combinators](#traversal) 
  * [children](#children)
  * [topDownBreak](#topDownBreak)
@@ -25,21 +25,25 @@ This page presents the different combinators along with some examples.
 # Modifier combinators
 Those combinators are used to determine how and when to collect a result or to transform the data structure.
 
-<a name="focus"/>
+<a name="collect"/>
 __Definition__
 ```scala
-def focus(f: PartialFunction[T, Boolean]): Matcher[U] //where U <: T
+def collect[C[_]]{
+  def apply[A](f: PartialFunction[T, A]): Matcher[C[A]] //or Matcher[List[A]] if C[_] is not specified
+}
 ```
-Succeed if the partial function f applied on the tree is defined and return true.
+Filter an element and put it into a C[_] where CanBuildFrom[C[A], A, C[A]] exists.
+If the type parameter is not specified it put it in a List.
 
 __Example__
 ```scala
-focus{case x: Term.If => x} map(x => 1)
+collect[Set]{case x: Defn.Val => x.pats.head.toString} //get all val names.
 ```
-__Expands to:__
+
 ```scala
-def guard[U <: T : ClassTag](f: PartialFunction[U, Boolean]) = Matcher[U]
+collect{case Lit.Int(a) if a > 10 => a} //put every Int literal > 10 in a List
 ```
+
 
 <a name="transform"/>
 __Definition__
@@ -83,23 +87,21 @@ transformWithResult[I <: T : ClassTag, O <: T, A]
 ```
 Transform a I into a T where both I and O are subtypes of T and where a transformation from I to O is authorized.
 
-<a name="collect"/>
+
+<a name="focus"/>
 __Definition__
 ```scala
-def collect[C[_]]{
-  def apply[A](f: PartialFunction[T, A]): Matcher[C[A]] //or Matcher[List[A]] if C[_] is not specified
-}
+def focus(f: PartialFunction[T, Boolean]): Matcher[U] //where U <: T
 ```
-Filter an element and put it into a C[_] where CanBuildFrom[C[A], A, C[A]] exists.
-If the type parameter is not specified it put it in a List.
+Succeed if the partial function f applied on the tree is defined and return true.
 
 __Example__
 ```scala
-collect[Set]{case x: Defn.Val => x.pats.head.toString} //get all val names.
+focus{case x: Term.If => x} map(x => 1)
 ```
-
+__Expands to:__
 ```scala
-collect{case Lit.Int(a) if a > 10 => a} //put every Int literal > 10 in a List
+def guard[U <: T : ClassTag](f: PartialFunction[U, Boolean]) = Matcher[U]
 ```
 
 __Remark__ collectIn2[C[A,B]] also exists (used for Map[K, V])
