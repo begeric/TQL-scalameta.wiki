@@ -21,6 +21,23 @@ This page presents the different combinators along with some examples.
  * [map](#map)
 
 
+__note__: All examples refer to the following code spinnet which we name _tree_:
+
+```scala
+val a = 5
+val c = 3
+c = 5
+if (3 == 17) {
+    val c = {
+      val d = "hey"
+      22
+    }
+}
+else 
+    "2"
+5
+```
+
 <a name="base"/>
 # Modifier combinators
 Those combinators are used to determine how and when to collect a result or to transform the data structure.
@@ -37,13 +54,20 @@ If the type parameter is not specified it put it in a List.
 
 __Example__
 ```scala
-collect[Set]{case x: Defn.Val => x.pats.head.toString} //get all val names.
+val x: Matcher[Set[Term.Name]] = topDown(collect[Set]{ 
+  case Defn.Val(_, List(name: Term.Name), _, _) => name 
+}) //get all val names.
+
+x(tree).result: List[Term.Name] = List(a, c, d)
 ```
 
 ```scala
-collect{case Lit.Int(a) if a > 10 => a} //put every Int literal > 10 in a List
-```
+val x: Matcher[List[Int]] = topDown(collect{
+  case Lit.Int(a) if a < 10 => a
+}) //put every Int literal < 10 in a List
 
+x(tree).result: List[Int] = List(5, 3, 5, 3, 5)
+```
 
 <a name="transform"/>
 __Definition__
@@ -68,16 +92,45 @@ to return a transformation and a result.
 
 __Example__
 ```scala
-transform{
-  case Defn.Var(a, (b: Term.Name) :: Nil, c, Some(d)) if (!assign.contains(b)) =>
-    Defn.Val(a, b :: Nil, c, d)} : Matcher[A]
+val x: Matcher[Unit] = topDown(transform{
+  case  Defn.Val(a, b, c, d)   =>
+     Defn.Var(a, b, c, Some(d))  
+})
+
+x(tree).tree: scala.meta.Tree = {
+  var a = 5
+  var c = 3
+  c = 5
+  if (3 == 17) {
+    var c = {
+      var d = "hey"
+      22
+   }
+ } else "2"
+  5
 }
 ```
 
 ```scala
-transform{
-  case Lit.Int(a) => Lit.Int(a * 3) andCollect a} : Matcher[Tree, List[Int]]
+val x: Matcher[List[Int]] = topDown(transform{
+  case Lit.Int(a) => Lit.Int(a * 2) andCollect a}
+})
+
+val result: MatchResult[List[Int]] = x(tree)
+x.tree: scala.meta.Tree = {
+  val a = 10
+  val c = 6
+  c = 10
+  if (6 == 34) {
+    val c = {
+      val d = "hey"
+      44
+    }
+  } else "2"
+  10
 }
+
+x.result: List[Int] = List(5,3,5,3,17,22,5)
 ```
 __Expands to__: 
 ```scala
@@ -97,8 +150,17 @@ Succeed if the partial function f applied on the tree is defined and return true
 
 __Example__
 ```scala
-focus{case x: Term.If => x} map(x => 1)
+val x: Matcher[List[Int]] = topDown(
+  focus{case _: Term.If => true}
+  andThen
+  topDown(
+    collect{case Lit.Int(a) => a}
+  )
+)
+
+x(tree).result: List[Int] = List(3, 17, 22) 
 ```
+
 __Expands to:__
 ```scala
 def guard[U <: T : ClassTag](f: PartialFunction[U, Boolean]) = Matcher[U]
@@ -184,8 +246,15 @@ We discard the result of _a_ returning only the one from _b_
 
 __Example__
 ```scala
-focus{case Term.If(Lit.Int(a), _, _) => a > 0} andThen 
-down(collect{case Lit.Int(a) => a})
+val x: Matcher[List[Int]] = topDownBreak(
+  focus{case _: Term.If => true}
+  andThen
+  topDown(
+    collect{case Lit.Int(a) => a}
+  )
+)
+
+x(tree).result: List[Int] = List(3, 17, 22) 
 ```
 __alias__: ~>
 
@@ -199,8 +268,29 @@ We discard the result of _b_ and only keep the result of _a_.
 
 __Example__
 ```scala
-collect{case Lit.Int(a) => a} andThenLeft 
-update{case Lit.Int(a) => Lit.Int(a * 2)}
+val x: Matcher[List[Int]] = topDown(
+  collect{case Lit.Int(a) if a > 10 => a} 
+  andThenLeft 
+  transform{case Lit.Int(a) => Lit.Int(a * 2)}
+)
+
+
+val result: MatchResult[List[Int]] = x(tree)
+x.tree: scala.meta.Tree = {
+  val a = 5
+  val c = 3
+  c = 5
+  if (3 == 34) {
+    val c = {
+      val d = "hey"
+      44
+    }
+  } else "2"
+  5
+}
+
+x.result: List[Int] = List(17,22)
+
 ```
 __alias__: <~
 
@@ -215,8 +305,15 @@ result of the first one.
 
 __Example__
 ```scala
-collect{case Lit.Int(a) if a > 1  => true} tupled
-collect{case Lit.Int(a) if a <= 1 => false}
+val x: Matcher[(List[Int], List[Int])] = 
+topDown(
+  collect{case Lit.Int(a) if a > 10  => a}
+  tupled
+  collect{case Lit.Int(a) if a <= 10 => a}
+)
+
+x(tree).result: (List[Int], List[Int]) = 
+  (List(17, 22), List(5, 3, 5, 3, 5))
 ```
 __alias__: ~
 
@@ -236,8 +333,27 @@ If _b_ fails then only the result of a is used
 __Example__
 
 ```scala
-update{case Lit.String(a) if isNumber(a) => Lit.Int(toNumber(a)} aggregate 
-collect{case Lit.Int(a) => a}
+val x: Matcher[List[Int]] = topDown(
+  transform{case Lit.String(a) if isNumber(a) => Lit.Int(toNumber(a))} 
+  aggregate 
+  collect{case Lit.Int(a) => a}
+)
+
+val result: MatchResult[List[Int]] = x(tree)
+x.tree: scala.meta.Tree = {
+  val a = 5
+  val c = 3
+  c = 5
+  if (3 == 17) {
+    val c = {
+      val d = "hey"
+      22
+    }
+  } else 2
+  5
+}
+
+x.result: List[Int] = List(5,3,5,3,17,22,2,5)
 ```
 __alias__: +
 
@@ -251,9 +367,28 @@ _b_ operates on the origin tree, not the one transformed by _a_.
 
 __Example__
 ```scala
-update{case Lit.String(a) if isNumber(a) => Lit.Int(toNumber(a)} 
-aggregateResults 
-collect{case Lit.Int(a) => a}
+
+val x: Matcher[List[Int]] = topDown(
+  transform{case Lit.String(a) if isNumber(a) => Lit.Int(toNumber(a))} 
+  aggregate 
+  collect{case Lit.Int(a) => a}
+)
+
+val result: MatchResult[List[Int]] = x(tree)
+x.tree: scala.meta.Tree = {
+  val a = 5
+  val c = 3
+  c = 5
+  if (3 == 17) {
+    val c = {
+      val d = "hey"
+      22
+    }
+  } else "2"
+  5
+}
+
+x.result: List[Int] = List(5,3,5,3,17,22,5)
 ```
 __alias__: +>
 
@@ -283,9 +418,15 @@ Combinator _b_ can use the result (_resa_) of _a_.
 
 __Example__
 ```scala
-downBreak(collect{case Lit.Int(a) if a > 1  => a}) feed { res =>
-  downBreak(collect{case Lit.Int(a) if a < 5 && res.contains(a) => a})
+val x: Matcher[List[Int]] = topDown(
+  collect{case Lit.Int(a) if a > 3  => a}
+) feed { res =>
+  topDown(
+    collect{case Lit.Int(a) if a < 10 && res.contains(a) => a}
+  )
 }
+
+x(tree).result: List[Int] = List(5,5,5) 
 ```
 
 <a name="map"/>
