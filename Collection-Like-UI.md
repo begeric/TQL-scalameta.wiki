@@ -7,6 +7,7 @@
 * [collect](#collect)
 * [focus](#focus)
 * [transform](#transform)
+* [combine](#combine)
 
 <a name="presentation"/>
 TQL provides a way to query data structures in a way similar to Scala collections via expansion methods.
@@ -15,6 +16,10 @@ This page assume complete knowledge of the [TQL combinator library](https://gith
 The libray is implemented through two different evaluation stategies:
 * Methods which return an Evaluator, which mean that they only define a traversal strategy and so can be queried afterward. 
 * Methods which return a result.
+
+The API can be used on data of type _T_ (the data structure), _Option[T]_ and _List[T]_.
+In the case of _Option[T]_ and _List[T]_ every result is then boxed in an _Option_ or a _List_.
+For example if _(tree : T).transform{..}_ returns a result of type _T_, then _(optTree: Option[T]).transform{..} retuns an _Option[T]_.
 
 __note__: All examples refer to the following code spinnet which we name _tree_:
 
@@ -93,12 +98,12 @@ r2: List[Int] = List(5, 3, 5, 3, 17, 22, 5)
 <a name="focus"/>
 __Definition__
 ```scala
-def focus(f: PartialFunction[T, Boolean]):EvaluatorAndThen[U] //where U <: T
+def focus(f: PartialFunction[T, Boolean]):EvaluatorAndThen[V, A] 
 ```
 
 __Example__
 ```scala
-val l: EvaluatorAndThen[Term.If] = tree.focus{case Term.If(a, b, c) => true}
+val l: EvaluatorAndThen[Term.If, Term.If] = tree.focus{case Term.If(a, b, c) => true}
 ```
 
 Collect all Integer literals inside a Term.If.
@@ -165,4 +170,21 @@ __Expands to__:
 ```scala
 def transformWithResult[I <: T : ClassTag, O <: T, A : Monoid]
                        (f: PartialFunction[I, (O, A)]): MatcherResult[(T, A)]
+```
+
+<a name="combine"/>
+__Definition__
+```scala
+def combine[B](x: Matcher[B]): EvaluatorAndThen[V, B]
+```
+
+Provides a way to combine the collection-like UI with _normal_ combinators.
+
+__Example__
+```scala
+val r1: EvaluatorAndThen[scala.meta.Tree, List[Int]] = 
+  x.focus({case Term.If(_,_,_) => true})
+   .combine(topDown(collect{case Lit.Int(a) => a}))
+r2 = r1.result //The result is lazily computed, so we need to force the result to have it.
+r2: List[Int] = List(3, 17, 1, 78, 14, 85, 2)
 ```
