@@ -340,7 +340,7 @@ val x: Matcher[List[Int]] = topDown(
 )
 
 val result: MatchResult[List[Int]] = x(tree)
-x.tree: scala.meta.Tree = {
+result.tree: scala.meta.Tree = {
   val a = 5
   val c = 3
   c = 5
@@ -353,7 +353,7 @@ x.tree: scala.meta.Tree = {
   5
 }
 
-x.result: List[Int] = List(5,3,5,3,17,22,2,5)
+result.result: List[Int] = List(5,3,5,3,17,22,2,5)
 ```
 __alias__: +
 
@@ -375,7 +375,7 @@ val x: Matcher[List[Int]] = topDown(
 )
 
 val result: MatchResult[List[Int]] = x(tree)
-x.tree: scala.meta.Tree = {
+result.tree: scala.meta.Tree = {
   val a = 5
   val c = 3
   c = 5
@@ -388,7 +388,7 @@ x.tree: scala.meta.Tree = {
   5
 }
 
-x.result: List[Int] = List(5,3,5,3,17,22,5)
+result.result: List[Int] = List(5,3,5,3,17,22,5)
 ```
 __alias__: +>
 
@@ -434,12 +434,15 @@ __Definition__
 ```scala
 def map[B](f: A => B): Matcher[B]
 ```
-_a_ map (x => y)
-Transform the result of _a_.
+_a_ map (x => y) modifies the result of _a_.
 
 __Example__
 ```scala
-focus{case Lit.Int(a) => if a > 10} map(x => 1) // count the number of int literals > 10 (assuming there is a Monoid counter for Int)
+val x = topDown(
+  collect[Set]{case Lit.Int(a) => a}
+) map(x => x.toList)
+
+x(tree).result: List[Int] = List(5,3,17,22)
 ```
 
 <!---__Definition__
