@@ -19,7 +19,8 @@ The libray is implemented through two different evaluation stategies:
 
 The API can be used on data of type _T_ (the data structure), _Option[T]_ and _List[T]_.
 In the case of _Option[T]_ and _List[T]_ every result is then boxed in an _Option_ or a _List_.
-For example if _(tree : T).transform{..}_ returns a result of type _T_, then _(optTree: Option[T]).transform{..} retuns an _Option[T]_.
+
+For example, if _(tree : T).transform{..}_ returns a result of type _T_, then _(optTree: Option[T]).transform{..} retuns an _Option[T]_.
 
 __note__: All examples refer to the following code spinnet which we name _tree_:
 
