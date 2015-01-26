@@ -39,7 +39,7 @@ else
 ```
 
 <a name="base"/>
-# Modifier combinators
+# Base combinators
 Those combinators are used to determine how and when to collect a result or to transform the data structure.
 
 <a name="collect"/>
